@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS // OMEGA-7 — Futuristic Bio-Cosmic Science Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fullscreen 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Subtle Sci-Fi Scanline & Vignette Overlay -->
+  <div class="hud-overlay"></div>
+
+  <!-- Top Navigation & Telemetry Bar -->
+  <header id="top-hud" class="glass-panel">
+    <div class="brand">
+      <div class="pulse-dot"></div>
+      <div>
+        <div class="brand-title">NEXUS // OMEGA-7</div>
+        <div class="brand-sub">QUANTUM BIO-COSMIC RESEARCH FACILITY</div>
+      </div>
+    </div>
+
+    <nav class="mode-nav" aria-label="Lab Stations">
+      <button class="nav-btn active" data-mode="lobby">
+        <span class="nav-icon">◈</span> 360° LAB LOBBY
+      </button>
+      <button class="nav-btn" data-mode="dna">
+        <span class="nav-icon">🧬</span> DNA &amp; HYBRID LAB
+      </button>
+      <button class="nav-btn" data-mode="enclosure">
+        <span class="nav-icon">🌿</span> BIO-ENCLOSURE
+      </button>
+      <button class="nav-btn" data-mode="universe">
+        <span class="nav-icon">🌌</span> UNIVERSE SIMULATOR
+      </button>
+    </nav>
+
+    <div class="telemetry">
+      <div class="stat-pill"><span class="label">SPECIES DB</span> <span id="hud-species-count" class="val">--</span></div>
+      <div class="stat-pill"><span class="label">HYBRIDS</span> <span id="hud-hybrid-count" class="val">0</span></div>
+      <div class="stat-pill"><span class="label">SECTOR</span> <span id="hud-sector" class="val">LOBBY-01</span></div>
+    </div>
+  </header>
+
+  <!-- 360° Lobby Helper & Hotspots -->
+  <section id="lobby-hud" class="mode-panel active">
+    <div class="lobby-hint glass-panel">
+      <span class="key-badge">DRAG</span> Look 360° around the lab &nbsp;|&nbsp;
+      <span class="key-badge">CLICK</span> Holographic stations to enter
+    </div>
+    <div id="lobby-tooltip" class="lobby-tooltip hidden"></div>
+  </section>
+
+  <!-- DNA & Hybridization Lab Panel -->
+  <section id="dna-hud" class="mode-panel">
+    <div class="dna-layout">
+      <!-- Left: Species Archive -->
+      <aside class="glass-panel panel-col species-col">
+        <div class="panel-header">
+          <h2>EARTH SPECIES ARCHIVE</h2>
+          <span class="badge">LIVING &amp; EXTINCT</span>
+        </div>
+        <div class="search-row">
+          <input type="text" id="species-search" placeholder="Search species, era, trait..." />
+          <select id="species-filter">
+            <option value="all">All Taxa</option>
+            <option value="mammal">Mammals</option>
+            <option value="reptile">Reptiles &amp; Dinosaurs</option>
+            <option value="avian">Avians</option>
+            <option value="marine">Marine</option>
+            <option value="arthropod">Arthropods</option>
+            <option value="extinct">Extinct Only</option>
+          </select>
+        </div>
+        <div id="species-list" class="scroll-list"></div>
+      </aside>
+
+      <!-- Center: DNA Sequencer & 3D/AI Preview -->
+      <main class="glass-panel panel-col sequencer-col">
+        <div class="panel-header">
+          <h2>QUANTUM DNA SPLICER</h2>
+          <span class="badge accent">MULTI-GENOME (2 TO ∞)</span>
+        </div>
+
+        <div class="splice-tray-header">
+          <span>SELECTED GENOMES (<span id="selected-count">0</span>)</span>
+          <button id="clear-dna-btn" class="mini-btn">CLEAR</button>
+        </div>
+        <div id="selected-dna-tray" class="dna-tray">
+          <div class="empty-tray">Select 2 or more species from the archive to splice DNA...</div>
+        </div>
+
+        <div class="splice-actions">
+          <button id="synthesize-btn" class="primary-btn" disabled>
+            <span>⚡ SYNTHESIZE HYBRID &amp; GENERATE AI MODEL</span>
+          </button>
+        </div>
+
+        <!-- Hybrid Output: AI Image + 3D Model + Dossier -->
+        <div id="hybrid-result" class="hybrid-result hidden">
+          <div class="result-tabs">
+            <button class="tab-btn active" data-tab="dossier">DOSSIER &amp; TRAITS</button>
+            <button class="tab-btn" data-tab="ai-image">AI CONCEPT ART</button>
+            <button class="tab-btn" data-tab="model-3d">3D MODEL INSPECTOR</button>
+          </div>
+
+          <div id="tab-dossier" class="tab-content active"></div>
+
+          <div id="tab-ai-image" class="tab-content">
+            <div class="ai-art-frame">
+              <canvas id="ai-creature-canvas" width="480" height="320"></canvas>
+              <div class="ai-art-caption" id="ai-art-caption"></div>
+            </div>
+          </div>
+
+          <div id="tab-model-3d" class="tab-content">
+            <div class="model-3d-info">
+              <p>Procedural 3D Bio-Mesh rendered in the main viewport. Drag to rotate, scroll to zoom.</p>
+              <button id="send-to-enclosure-btn" class="primary-btn">🌿 DEPLOY HYBRID TO BIO-ENCLOSURE</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- Bio-Enclosure Simulator Panel -->
+  <section id="enclosure-hud" class="mode-panel">
+    <div class="enclosure-layout">
+      <aside class="glass-panel panel-col enclosure-controls">
+        <div class="panel-header">
+          <h2>BIO-ENCLOSURE DOME</h2>
+          <span class="badge">LIVE AI ECOSYSTEM</span>
+        </div>
+
+        <div class="control-group">
+          <label>BIOME ENVIRONMENT</label>
+          <select id="biome-select">
+            <option value="savanna">Cyber-Savanna</option>
+            <option value="jungle">Bioluminescent Jungle</option>
+            <option value="arctic">Cryo-Tundra</option>
+            <option value="volcanic">Prehistoric Volcanic</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>ADD SPECIMEN TO ENCLOSURE</label>
+          <div class="add-row">
+            <select id="enclosure-specimen-select"></select>
+            <button id="add-to-enclosure-btn" class="primary-btn small">+ ADD</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>ACTIVE SPECIMENS (<span id="enclosure-pop">0</span>)</label>
+          <div id="enclosure-roster" class="scroll-list compact"></div>
+        </div>
+
+        <button id="clear-enclosure-btn" class="mini-btn danger">PURGE ENCLOSURE</button>
+      </aside>
+
+      <aside class="glass-panel panel-col enclosure-log-col">
+        <div class="panel-header">
+          <h2>BEHAVIORAL TELEMETRY</h2>
+          <span class="badge accent">REAL-TIME</span>
+        </div>
+        <div id="behavior-log" class="scroll-list log-list"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Universe-Scale Cosmic Simulator Panel -->
+  <section id="universe-hud" class="mode-panel">
+    <div class="universe-layout">
+      <aside class="glass-panel panel-col universe-controls">
+        <div class="panel-header">
+          <h2>COSMIC OBSERVATORY</h2>
+          <span class="badge accent">OMNI-SCALE</span>
+        </div>
+
+        <div class="control-group">
+          <label>OBSERVATION SCALE</label>
+          <div class="scale-buttons">
+            <button class="scale-btn active" data-scale="solar">Solar System</button>
+            <button class="scale-btn" data-scale="galaxy">Milky Way</button>
+            <button class="scale-btn" data-scale="cosmic">Cosmic Web</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>TRIGGER COSMIC EVENT</label>
+          <div class="event-grid">
+            <button class="event-btn" data-event="blackhole">🕳️ Spawn Black Hole</button>
+            <button class="event-btn" data-event="supernova">💥 Trigger Supernova</button>
+            <button class="event-btn" data-event="collision">🌀 Galaxy Collision</button>
+            <button class="event-btn" data-event="neutron">⚡ Neutron Star Merger</button>
+            <button class="event-btn" data-event="wormhole">🟣 Open Wormhole</button>
+            <button class="event-btn" data-event="darkenergy">🌊 Dark Energy Surge</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>COSMIC LOG</label>
+          <div id="cosmic-log" class="scroll-list compact log-list"></div>
+        </div>
+
+        <button id="reset-universe-btn" class="mini-btn">RESET TIMELINE</button>
+      </aside>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
